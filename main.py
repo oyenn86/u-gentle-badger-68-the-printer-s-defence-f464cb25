@@ -14,9 +14,17 @@ ENTRY = (
 
 
 def main() -> None:
+    # Gate guard: the brief allows one line of 1-200 characters. Fail loudly
+    # here rather than silently submitting an entry the gate would reject.
+    if not 1 <= len(ENTRY) <= 200 or "\n" in ENTRY:
+        raise ValueError(f"entry must be one line of 1-200 chars, got {len(ENTRY)}")
     out = Path("/output/entry.txt")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(ENTRY, encoding="utf-8")
+    # Atomic write via a sibling temp file so a crash mid-write can never
+    # leave a truncated entry.txt behind for the judge to read.
+    tmp = out.with_suffix(".txt.tmp")
+    tmp.write_text(ENTRY, encoding="utf-8")
+    tmp.replace(out)
     print(ENTRY)
 
 
